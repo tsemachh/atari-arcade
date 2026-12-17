@@ -476,6 +476,7 @@
     if (params.get('tv') !== '1') (function () {
       var kbFire = false;
       function isFireKey(e) {
+        if (params.get('typing') === '1') return e.key === 'Alt';  // text games: Z/X stay letters
         return e.code === 'KeyZ' || e.code === 'KeyX' || e.key === 'Alt';
       }
       function setKbFire(down) {
@@ -602,6 +603,15 @@
                && window.matchMedia('(hover: none)').matches;
       if (touch) { body.classList.add('arcade-touch'); return; }  // home button stays; help card is desktop-only
       var KEY = 'arcade-howto-seen';
+      if (params.get('typing') === '1') {
+        // Text game: Z/X type letters; say so, and show the card once per typing game.
+        var fireCell = document.querySelector('#arcade-help tr:nth-child(2) td:first-child');
+        if (fireCell) fireCell.innerHTML = '<kbd>Alt</kbd> Fire';
+        var tbl = document.querySelector('#arcade-help table');
+        if (tbl) tbl.insertAdjacentHTML('afterbegin',
+          '<tr><td><kbd>A</kbd>&ndash;<kbd>Z</kbd> Type commands</td><td class="he">הקלדת פקודות ומילים</td></tr>');
+        KEY = 'arcade-howto-seen-typing';
+      }
       var dlg = document.getElementById('arcade-help');
       function refocus() {
         try { document.getElementById('canvas').focus({ preventScroll: true }); } catch (e) {}

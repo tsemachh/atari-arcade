@@ -382,6 +382,13 @@
       "category": "maze"
     },
     {
+      "name": "Return of Heracles",
+      "file": "ReturnOfHeracles.atr",
+      "description": "Quality Software, 1983 · RPG, keyboard",
+      "category": "action",
+      "typing": true
+    },
+    {
       "name": "Soccer",
       "file": "Soccer.xex",
       "joystick": "analog",

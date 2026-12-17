@@ -473,6 +473,11 @@
           if (game.tilt) {
             url += "&tilt=1";
           }
+          // Keyboard-driven games (typing words/commands): the emulator
+          // keeps Z/X as normal letters instead of FIRE.
+          if (game.typing) {
+            url += "&typing=1";
+          }
           url += "&back_url=../&back_label=" + encodeURIComponent("⬅ Games");
           // Opening the picker with ?tv=1 (smart-TV browsers) propagates
           // TV-remote controls into every game launch.
