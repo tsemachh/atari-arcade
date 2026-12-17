@@ -517,13 +517,112 @@
         };
         var fsArm = function (ev) {
           var t = ev.target;
-          if (t && t.closest && t.closest('.arcade-fab, #arcade-keys')) return;
+          if (t && t.closest && t.closest('.arcade-fab, #arcade-keys, #arcade-help')) return;
           if (document.fullscreenElement) { fsDisarm(); return; }
           document.documentElement.requestFullscreen({ navigationUI: 'hide' })
             .then(fsDisarm, function () { /* rejected — stay armed, retry next tap */ });
         };
         fsEvents.forEach(function (n) { document.addEventListener(n, fsArm, true); });
       }
+    } catch (e) {}
+  })();
+</script>
+<!-- ARCADE-PATCH: how-to-play card (desktop). Shown once per browser on the
+     first ?lib= launch, then on demand from the "?" button (top-left).
+     Touch devices skip it: they get the on-screen joystick + fire button. -->
+<style>
+  #arcade-help-btn { left: calc(env(safe-area-inset-left, 0px) + 10px); font-size: 22px; font-weight: 700;
+    font-family: ui-sans-serif, system-ui, sans-serif; }
+  body.arcade-mode.arcade-touch #arcade-help-btn { display: none; }
+  #arcade-help {
+    position: fixed; inset: 0; z-index: 2147483600;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.55);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  body.arcade-help-open #arcade-help { display: flex; }
+  #arcade-help .ah-card {
+    background: #141a26; color: #e8ecf4; border: 1px solid rgba(255,255,255,.18);
+    border-radius: 14px; padding: 22px 26px 18px; width: min(460px, 92vw);
+    box-shadow: 0 12px 40px rgba(0,0,0,.6);
+  }
+  #arcade-help h2 { margin: 0 0 4px; font-size: 20px; }
+  #arcade-help .ah-sub { margin: 0 0 14px; font-size: 13px; color: #9aa6bd; }
+  #arcade-help table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  #arcade-help td { padding: 7px 4px; border-top: 1px solid rgba(255,255,255,.08); vertical-align: middle; }
+  #arcade-help td:first-child { white-space: nowrap; width: 46%; }
+  #arcade-help td.he { direction: rtl; text-align: right; color: #9aa6bd; font-size: 14px; }
+  #arcade-help kbd {
+    display: inline-block; min-width: 22px; padding: 2px 7px; margin: 0 2px 0 0;
+    border: 1px solid rgba(255,255,255,.35); border-bottom-width: 3px; border-radius: 6px;
+    background: #1f2738; font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center;
+  }
+  #arcade-help .ah-tip { margin: 12px 0 14px; font-size: 13px; color: #9aa6bd; }
+  #arcade-help .ah-ok {
+    width: 100%; padding: 10px; border: 0; border-radius: 9px; cursor: pointer;
+    background: #2f6fed; color: #fff; font-size: 16px; font-weight: 700;
+  }
+  #arcade-help .ah-ok:hover { background: #3f7cf5; }
+</style>
+<button type="button" id="arcade-help-btn" class="arcade-fab" aria-label="How to play" title="How to play">?</button>
+<div id="arcade-help" role="dialog" aria-modal="true" aria-labelledby="arcade-help-title">
+  <div class="ah-card">
+    <h2 id="arcade-help-title">How to play · איך משחקים</h2>
+    <p class="ah-sub">Keyboard controls · מקשי מקלדת</p>
+    <table>
+      <tr><td><kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&rarr;</kbd><kbd>&darr;</kbd> Move</td><td class="he">תזוזה (ג׳ויסטיק)</td></tr>
+      <tr><td><kbd>Z</kbd><kbd>X</kbd><kbd>Alt</kbd> Fire</td><td class="he">ירייה</td></tr>
+      <tr><td><kbd>F2</kbd> Start game</td><td class="he">התחלת משחק (START)</td></tr>
+      <tr><td><kbd>F3</kbd> Select</td><td class="he">בחירת שלב / וריאציה (SELECT)</td></tr>
+      <tr><td><kbd>F4</kbd> Option</td><td class="he">אפשרויות (OPTION)</td></tr>
+      <tr><td><kbd>F9</kbd> Pause</td><td class="he">השהיה</td></tr>
+    </table>
+    <p class="ah-tip">Many games also start with Fire, or with the START button on the right. Press <kbd>?</kbd> to see this again.<br>
+      <span dir="rtl" style="display:block;text-align:right">הרבה משחקים מתחילים גם בירייה או בכפתור START מימין.</span></p>
+    <button type="button" class="ah-ok">Got it · הבנתי</button>
+  </div>
+</div>
+<script>
+  (function () {
+    try {
+      var params = new URLSearchParams(location.search);
+      if (!params.get('lib') || params.get('tv') === '1') return;
+      var body = document.body;
+      var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches
+               && window.matchMedia('(hover: none)').matches;
+      if (touch) { body.classList.add('arcade-touch'); return; }
+      var KEY = 'arcade-howto-seen';
+      var dlg = document.getElementById('arcade-help');
+      function refocus() {
+        try { document.getElementById('canvas').focus({ preventScroll: true }); } catch (e) {}
+      }
+      function open() { body.classList.add('arcade-help-open'); dlg.querySelector('.ah-ok').focus(); }
+      function close() {
+        body.classList.remove('arcade-help-open');
+        try { localStorage.setItem(KEY, '1'); } catch (e) {}
+        refocus();
+      }
+      document.getElementById('arcade-help-btn').addEventListener('click', function (e) {
+        e.stopPropagation(); open();
+      });
+      dlg.querySelector('.ah-ok').addEventListener('click', function (e) { e.stopPropagation(); close(); });
+      dlg.addEventListener('click', function (e) { if (e.target === dlg) close(); });
+      // While open, keys belong to the card (Esc / Enter / Space close it);
+      // "?" reopens it any time during play. Capture phase so SDL never sees them.
+      document.addEventListener('keydown', function (e) {
+        var isOpen = body.classList.contains('arcade-help-open');
+        if (isOpen) {
+          if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') close();
+          e.preventDefault(); e.stopImmediatePropagation();
+          return;
+        }
+        if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault(); e.stopImmediatePropagation(); open();
+        }
+      }, true);
+      var seen = false;
+      try { seen = localStorage.getItem(KEY) === '1'; } catch (e) {}
+      if (!seen) open();
     } catch (e) {}
   })();
 </script>
