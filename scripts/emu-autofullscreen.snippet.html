@@ -564,6 +564,7 @@
     border: 1px solid rgba(255,255,255,.35); border-bottom-width: 3px; border-radius: 6px;
     background: #1f2738; font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center;
   }
+  #arcade-help tr.ah-game td { color: #7fd3ff; font-size: 14px; padding-bottom: 9px; }
   #arcade-help .ah-tip { margin: 12px 0 14px; font-size: 13px; color: #9aa6bd; }
   #arcade-help .ah-ok {
     width: 100%; padding: 10px; border: 0; border-radius: 9px; cursor: pointer;
@@ -656,6 +657,27 @@
           e.preventDefault(); e.stopImmediatePropagation(); open();
         }
       }, true);
+      // "This game" row: the same per-game keys the picker shows.
+      try {
+        fetch('../games.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (data) {
+          var lib = params.get('lib');
+          var g = ((data && data.games) || []).filter(function (x) { return x.file === lib; })[0];
+          if (!g) return;
+          var D = { shooter: 'Arrows move · Z fire', platformer: 'Arrows move · Z jump/action',
+                    maze: 'Arrows move · Z action', racing: 'Arrows steer · Z action',
+                    sports: 'Arrows move · Z shoot/action', action: 'Arrows move · Z action' };
+          var keys = g.keys || D[g.category] || 'Arrows move · Z fire';
+          var tbl = document.querySelector('#arcade-help table');
+          if (!tbl) return;
+          var tr = document.createElement('tr');
+          tr.className = 'ah-game';
+          var a = document.createElement('td'); a.colSpan = 2;
+          var b = document.createElement('b'); b.textContent = g.name + ': ';
+          a.appendChild(b); a.appendChild(document.createTextNode(keys));
+          tr.appendChild(a);
+          tbl.insertBefore(tr, tbl.firstChild);
+        }).catch(function () {});
+      } catch (e) {}
       var seen = false;
       try { seen = localStorage.getItem(KEY) === '1'; } catch (e) {}
       if (!seen) open();

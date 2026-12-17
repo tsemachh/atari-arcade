@@ -200,6 +200,16 @@
         color: var(--muted);
         font-size: 12px;
       }
+      .card .keys {
+        display: none;
+        color: var(--accent);
+        font-size: 11px;
+        margin-top: 2px;
+        opacity: 0.85;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .card .keys { display: block; }
+      }
       .footer {
         text-align: center;
         color: var(--muted);
@@ -342,6 +352,18 @@
             } catch (e) { reject(e); }
           });
         }
+        // Per-game keys from games.json, else a sensible default per category.
+        var DEFAULT_KEYS = {
+          shooter: "Arrows move · Z fire",
+          platformer: "Arrows move · Z jump/action",
+          maze: "Arrows move · Z action",
+          racing: "Arrows steer · Z action",
+          sports: "Arrows move · Z shoot/action",
+          action: "Arrows move · Z action"
+        };
+        function gameKeys(g) {
+          return g.keys || DEFAULT_KEYS[g.category] || "Arrows move · Z fire";
+        }
         function makeCard(g, mini) {
           var a = document.createElement("a");
           a.className = "card";
@@ -365,6 +387,13 @@
             d.className = "desc";
             d.textContent = g.description;
             meta.appendChild(d);
+          }
+          // Keyboard hint (desktop only — phones get on-screen controls).
+          if (!mini) {
+            var k = document.createElement("span");
+            k.className = "keys";
+            k.textContent = "⌨ " + gameKeys(g);
+            meta.appendChild(k);
           }
           a.appendChild(meta);
           if (!mini) {
