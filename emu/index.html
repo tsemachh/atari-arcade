@@ -8154,6 +8154,9 @@
   #arcade-home { left: calc(env(safe-area-inset-left, 0px) + 10px); }
   #arcade-home svg { width: 22px; height: 22px; }
   body.arcade-tv #arcade-home { display: none; }
+  #arcade-osk-btn { display: none; left: calc(env(safe-area-inset-left, 0px) + 122px); font-size: 22px; }
+  body.arcade-typing #arcade-osk-btn { display: block; }
+  body.arcade-typing.arcade-touch #arcade-osk-btn { left: calc(env(safe-area-inset-left, 0px) + 66px); }
   #arcade-help-btn { left: calc(env(safe-area-inset-left, 0px) + 66px); font-size: 22px; font-weight: 700;
     font-family: ui-sans-serif, system-ui, sans-serif; }
   body.arcade-mode.arcade-touch #arcade-help-btn { display: none; }
@@ -8188,6 +8191,7 @@
   #arcade-help .ah-ok:hover { background: #3f7cf5; }
 </style>
 <button type="button" id="arcade-home" class="arcade-fab" aria-label="Back to all games" title="Back to all games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5V14h3v5.5h5V10"/></svg></button>
+<button type="button" id="arcade-osk-btn" class="arcade-fab" aria-label="On-screen keyboard" title="On-screen Atari keyboard">&#x2328;</button>
 <button type="button" id="arcade-help-btn" class="arcade-fab" aria-label="How to play" title="How to play">?</button>
 <div id="arcade-help" role="dialog" aria-modal="true" aria-labelledby="arcade-help-title">
   <div class="ah-card">
@@ -8218,6 +8222,17 @@
         e.stopPropagation();
         location.href = params.get('back_url') || '../';
       });
+      // Keyboard games: a one-tap toggle for the emulator's on-screen Atari
+      // keyboard (otherwise buried in the hidden settings bar) — the only way
+      // to type on a phone.
+      if (params.get('typing') === '1') {
+        body.classList.add('arcade-typing');
+        document.getElementById('arcade-osk-btn').addEventListener('click', function (e) {
+          e.stopPropagation();
+          try { if (window.Module && Module._ATWasmToggleVirtualKeyboard) Module._ATWasmToggleVirtualKeyboard(); } catch (err) {}
+          try { document.getElementById('canvas').focus({ preventScroll: true }); } catch (err) {}
+        });
+      }
       var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches
                && window.matchMedia('(hover: none)').matches;
       if (touch) { body.classList.add('arcade-touch'); return; }  // home button stays; help card is desktop-only
@@ -8228,7 +8243,8 @@
         if (fireCell) fireCell.innerHTML = '<kbd>Alt</kbd> Fire';
         var tbl = document.querySelector('#arcade-help table');
         if (tbl) tbl.insertAdjacentHTML('afterbegin',
-          '<tr><td><kbd>A</kbd>&ndash;<kbd>Z</kbd> Type commands</td><td class="he">הקלדת פקודות ומילים</td></tr>');
+          '<tr><td><kbd>A</kbd>&ndash;<kbd>Z</kbd> Type commands</td><td class="he">הקלדת פקודות ומילים</td></tr>' +
+          '<tr><td><kbd>&#x2328;</kbd> On-screen keyboard</td><td class="he">מקלדת אטארי על המסך</td></tr>');
         KEY = 'arcade-howto-seen-typing';
       }
       var dlg = document.getElementById('arcade-help');
