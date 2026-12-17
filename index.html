@@ -207,6 +207,9 @@
         padding: 6px 16px calc(env(safe-area-inset-bottom, 0px) + 26px);
       }
       .footer a { color: var(--accent); text-decoration: none; }
+      .sub.by { margin-top: 3px; }
+      .sub.by a { color: var(--accent); text-decoration: none; }
+      .sub.by a:hover { text-decoration: underline; }
       #installBtn {
         display: block;
         margin: 4px auto 14px;
@@ -227,6 +230,7 @@
     <header>
       <h1>ATARI <span class="accent">ARCADE</span></h1>
       <div class="sub">Atari 800 XL &middot; powered by AltirraSDL (cycle-accurate, WebAssembly)</div>
+      <div class="sub by">built by <a href="https://tsemach.dev/" rel="noopener">Tsemach Hadad &middot; tsemach.dev</a></div>
       <button type="button" id="installBtn" hidden>&#x2B07; Install as app</button>
     </header>
     <div id="recentWrap" class="recent-wrap" hidden>
@@ -244,7 +248,8 @@
       / <a href="https://www.virtualdub.org/altirra.html" rel="noopener">Altirra</a> &middot;
       <a id="emuDirect" href="emu/">open emulator directly</a> &middot;
       <a href="?tv=1" id="tvLink">&#128250; TV mode</a> &middot;
-      <a href="https://github.com/tsemachh/atari-arcade" rel="noopener">source on GitHub</a>
+      <a href="https://github.com/tsemachh/atari-arcade" rel="noopener">source on GitHub</a> &middot;
+      <a href="https://tsemach.dev/" rel="noopener">more projects at tsemach.dev</a>
     </div>
 
     <script>
