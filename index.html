@@ -234,6 +234,8 @@
       }
       #installBtn[hidden] { display: none; }
       .status { text-align: center; color: var(--muted); padding: 24px; }
+      .nowasm { margin: 12px auto; max-width: 620px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 10px; text-align: center; line-height: 1.5; }
+      .nowasm[hidden] { display: none; }
     </style>
   </head>
   <body>
@@ -243,6 +245,16 @@
       <div class="sub by">built by <a href="https://tsemach.dev/" rel="noopener">Tsemach Hadad &middot; tsemach.dev</a></div>
       <button type="button" id="installBtn" hidden>&#x2B07; Install as app</button>
     </header>
+    <div id="noWasm" class="nowasm" role="alert" hidden>
+      Your browser can't run WebAssembly, which the emulator needs, so games won't start here.
+      Try the latest Chrome, Firefox or Edge. On Safari, update it and check that Lockdown Mode
+      isn't blocking this site.
+    </div>
+    <script>
+      if (typeof WebAssembly === "undefined") {
+        document.getElementById("noWasm").hidden = false;
+      }
+    </script>
     <div id="recentWrap" class="recent-wrap" hidden>
       <div class="recent-title">Recently played</div>
       <div id="recentRow" class="recent-row"></div>
