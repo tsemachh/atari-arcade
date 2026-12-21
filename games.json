@@ -1,6 +1,55 @@
 {
   "games": [
     {
+      "name": "Castle Wolfenstein",
+      "file": "CastleWolfenstein.atr",
+      "joystick": "dpad8",
+      "description": "Muse Software, 1981",
+      "category": "action"
+    },
+    {
+      "name": "Joust",
+      "file": "Joust.xex",
+      "joystick": "dpad4",
+      "description": "Atari / Williams, 1983",
+      "category": "action"
+    },
+    {
+      "name": "Digger",
+      "file": "Digger.xex",
+      "joystick": "dpad4",
+      "description": "Homesoft",
+      "category": "maze"
+    },
+    {
+      "name": "Spelunker",
+      "file": "Spelunker.xex",
+      "joystick": "dpad4",
+      "description": "Broderbund Software, 1983",
+      "category": "platformer"
+    },
+    {
+      "name": "Zodiac",
+      "file": "Zodiac.atr",
+      "joystick": "dpad8",
+      "description": "English Software, 1984",
+      "category": "shooter"
+    },
+    {
+      "name": "Warlords",
+      "file": "Warlords.xex",
+      "joystick": "analog",
+      "description": "Atari, 1981",
+      "category": "action"
+    },
+    {
+      "name": "Xonix",
+      "file": "Xonix.xex",
+      "joystick": "dpad4",
+      "description": "Homesoft",
+      "category": "maze"
+    },
+    {
       "name": "River Raid",
       "file": "RiverRaid.xex",
       "joystick": "analog",
