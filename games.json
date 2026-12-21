@@ -54,6 +54,12 @@
       "keys": "Arrows drive · Z fire"
     },
     {
+      "name": "BC's Quest for Tires",
+      "file": "BCsQuestForTires.xex",
+      "joystick": "dpad4",
+      "category": "platformer"
+    },
+    {
       "name": "Blue Max",
       "file": "BlueMax.xex",
       "joystick": "analog",
