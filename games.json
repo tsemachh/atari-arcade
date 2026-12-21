@@ -49,6 +49,18 @@
       "category": "platformer"
     },
     {
+      "name": "Archon",
+      "file": "Archon.xex",
+      "joystick": "dpad8",
+      "category": "action"
+    },
+    {
+      "name": "Archon II",
+      "file": "ArchonIi.xex",
+      "joystick": "dpad8",
+      "category": "action"
+    },
+    {
       "name": "Arkanoid",
       "file": "Arkanoid.xex",
       "joystick": "dpad4",
