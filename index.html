@@ -207,6 +207,13 @@
         margin-top: 2px;
         opacity: 0.85;
       }
+      .card .plays {
+        display: none;
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 2px;
+      }
+      .card .plays.on { display: block; }
       @media (hover: hover) and (pointer: fine) {
         .card .keys { display: block; }
       }
@@ -266,6 +273,7 @@
     <div id="copyToast" role="status" aria-live="polite"></div>
     <div class="footer">
       <span id="buildLine">&nbsp;</span><br />
+      <span id="totalPlays"></span>
       Emulation by <a href="https://github.com/ilmenit/AltirraSDL" rel="noopener">AltirraSDL</a>
       / <a href="https://www.virtualdub.org/altirra.html" rel="noopener">Altirra</a> &middot;
       <a id="emuDirect" href="emu/">open emulator directly</a> &middot;
@@ -376,6 +384,42 @@
         function gameKeys(g) {
           return g.keys || DEFAULT_KEYS[g.category] || "Arrows move · Z fire";
         }
+        // Play counts from GoatCounter's public counter, fetched when a card scrolls into view.
+        var playsObserver = ("IntersectionObserver" in window)
+          ? new IntersectionObserver(function (entries) {
+              entries.forEach(function (en) {
+                if (!en.isIntersecting) return;
+                playsObserver.unobserve(en.target);
+                loadPlays(en.target);
+              });
+            }, { rootMargin: "200px" })
+          : null;
+        function watchPlays(el, g) {
+          el._path = "/play/" + g.file.replace(/\.[^.]+$/, "");
+          if (playsObserver) playsObserver.observe(el); else loadPlays(el);
+        }
+        function loadPlays(el) {
+          fetch("https://atari-arcade.goatcounter.com/counter/" + encodeURIComponent(el._path) + ".json")
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+              var n = j && parseInt(String(j.count).replace(/\D/g, ""), 10);
+              if (!n) return;
+              el.textContent = "▶ " + n.toLocaleString("en") + " plays";
+              el.classList.add("on");
+            })
+            .catch(function () {});
+        }
+        (function () {
+          var t = document.getElementById("totalPlays");
+          if (!t) return;
+          fetch("https://atari-arcade.goatcounter.com/counter/TOTAL.json")
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+              var n = j && parseInt(String(j.count).replace(/\D/g, ""), 10);
+              if (n) t.innerHTML = "&#127918; " + n.toLocaleString("en") + " game launches &amp; visits so far<br />";
+            })
+            .catch(function () {});
+        })();
         function makeCard(g, mini) {
           var a = document.createElement("a");
           a.className = "card";
@@ -406,6 +450,12 @@
             k.className = "keys";
             k.textContent = "⌨ " + gameKeys(g);
             meta.appendChild(k);
+          }
+          if (!mini) {
+            var pl = document.createElement("span");
+            pl.className = "plays";
+            meta.appendChild(pl);
+            watchPlays(pl, g);
           }
           a.appendChild(meta);
           if (!mini) {
