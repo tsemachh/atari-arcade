@@ -200,6 +200,16 @@
         color: var(--muted);
         font-size: 12px;
       }
+      .card .keys {
+        display: none;
+        color: var(--accent);
+        font-size: 11px;
+        margin-top: 2px;
+        opacity: 0.85;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .card .keys { display: block; }
+      }
       .footer {
         text-align: center;
         color: var(--muted);
@@ -207,6 +217,9 @@
         padding: 6px 16px calc(env(safe-area-inset-bottom, 0px) + 26px);
       }
       .footer a { color: var(--accent); text-decoration: none; }
+      .sub.by { margin-top: 3px; }
+      .sub.by a { color: var(--accent); text-decoration: none; }
+      .sub.by a:hover { text-decoration: underline; }
       #installBtn {
         display: block;
         margin: 4px auto 14px;
@@ -221,14 +234,27 @@
       }
       #installBtn[hidden] { display: none; }
       .status { text-align: center; color: var(--muted); padding: 24px; }
+      .nowasm { margin: 12px auto; max-width: 620px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 10px; text-align: center; line-height: 1.5; }
+      .nowasm[hidden] { display: none; }
     </style>
   </head>
   <body>
     <header>
       <h1>ATARI <span class="accent">ARCADE</span></h1>
       <div class="sub">Atari 800 XL &middot; powered by AltirraSDL (cycle-accurate, WebAssembly)</div>
+      <div class="sub by">built by <a href="https://tsemach.dev/" rel="noopener">Tsemach Hadad &middot; tsemach.dev</a></div>
       <button type="button" id="installBtn" hidden>&#x2B07; Install as app</button>
     </header>
+    <div id="noWasm" class="nowasm" role="alert" hidden>
+      Your browser can't run WebAssembly, which the emulator needs, so games won't start here.
+      Try the latest Chrome, Firefox or Edge. On Safari, update it and check that Lockdown Mode
+      isn't blocking this site.
+    </div>
+    <script>
+      if (typeof WebAssembly === "undefined") {
+        document.getElementById("noWasm").hidden = false;
+      }
+    </script>
     <div id="recentWrap" class="recent-wrap" hidden>
       <div class="recent-title">Recently played</div>
       <div id="recentRow" class="recent-row"></div>
@@ -244,10 +270,21 @@
       / <a href="https://www.virtualdub.org/altirra.html" rel="noopener">Altirra</a> &middot;
       <a id="emuDirect" href="emu/">open emulator directly</a> &middot;
       <a href="?tv=1" id="tvLink">&#128250; TV mode</a> &middot;
-      <a href="https://github.com/tsemachh/atari-arcade" rel="noopener">source on GitHub</a>
+      <a href="https://github.com/tsemachh/atari-arcade" rel="noopener">source on GitHub</a> &middot;
+      <a href="https://tsemach.dev/" rel="noopener">more projects at tsemach.dev</a>
     </div>
 
     <script>
+      // Installed app (manifest display: fullscreen): decided once at load, before any
+      // Fullscreen API call could change display-mode. In app mode nothing requests
+      // fullscreen - each request only adds Chrome's "swipe to exit" banner.
+      var launchedAsApp = false;
+      try {
+        launchedAsApp =
+          (window.matchMedia("(display-mode: fullscreen)").matches && !document.fullscreenElement) ||
+          window.matchMedia("(display-mode: standalone)").matches ||
+          window.navigator.standalone === true;
+      } catch (err) { /* keep false */ }
       (function () {
         "use strict";
         var grid = document.getElementById("grid");
@@ -327,6 +364,18 @@
             } catch (e) { reject(e); }
           });
         }
+        // Per-game keys from games.json, else a sensible default per category.
+        var DEFAULT_KEYS = {
+          shooter: "Arrows move · Z fire",
+          platformer: "Arrows move · Z jump/action",
+          maze: "Arrows move · Z action",
+          racing: "Arrows steer · Z action",
+          sports: "Arrows move · Z shoot/action",
+          action: "Arrows move · Z action"
+        };
+        function gameKeys(g) {
+          return g.keys || DEFAULT_KEYS[g.category] || "Arrows move · Z fire";
+        }
         function makeCard(g, mini) {
           var a = document.createElement("a");
           a.className = "card";
@@ -350,6 +399,13 @@
             d.className = "desc";
             d.textContent = g.description;
             meta.appendChild(d);
+          }
+          // Keyboard hint (desktop only — phones get on-screen controls).
+          if (!mini) {
+            var k = document.createElement("span");
+            k.className = "keys";
+            k.textContent = "⌨ " + gameKeys(g);
+            meta.appendChild(k);
           }
           a.appendChild(meta);
           if (!mini) {
@@ -444,7 +500,10 @@
         function launchUrl(game) {
           var url =
             "emu/?lib=" + encodeURIComponent(game.file) +
-            "&fs=1&pal=1&crt=0&experience=convenient&addons=off";
+            // fs=1 makes the emulator request fullscreen on the first touch (e.g. FIRE);
+            // the installed app is already fullscreen, so leave it out there
+            (launchedAsApp ? "" : "&fs=1") +
+            "&pal=1&crt=0&experience=convenient&addons=off";
           // Per-game touch-joystick style (analog / dpad8 / dpad4). Omitted
           // games fall back to the emulator default (analog).
           if (game.joystick) {
@@ -454,6 +513,11 @@
           // suit it; handled by the ARCADE-PATCH block in emu/index.html.
           if (game.tilt) {
             url += "&tilt=1";
+          }
+          // Keyboard-driven games (typing words/commands): the emulator
+          // keeps Z/X as normal letters instead of FIRE.
+          if (game.typing) {
+            url += "&typing=1";
           }
           url += "&back_url=../&back_label=" + encodeURIComponent("⬅ Games");
           // Opening the picker with ?tv=1 (smart-TV browsers) propagates
@@ -515,6 +579,9 @@
 
         grid.addEventListener("click", function (e) {
           if ((navigator.maxTouchPoints || 0) === 0) return; // desktop: normal
+          // installed app: already fullscreen from the manifest - skip the Fullscreen API
+          // (it would only add Chrome's "swipe to exit" banner)
+          if (launchedAsApp) return;
           var a = e.target && e.target.closest && e.target.closest("a.card");
           if (!a) return;
           var root = document.documentElement;
@@ -616,5 +683,6 @@
     </script>
     <script data-goatcounter="https://atari-arcade.goatcounter.com/count"
             async src="//gc.zgo.at/count.js"></script>
-  </body>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "055be402c20f430b9226a83bd0219717"}'></script>
+</body>
 </html>

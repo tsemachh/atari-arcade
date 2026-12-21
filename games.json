@@ -54,7 +54,8 @@
       "file": "RiverRaid.xex",
       "joystick": "analog",
       "description": "Activision, 1983 (title version)",
-      "category": "shooter"
+      "category": "shooter",
+      "keys": "↑ faster · ↓ slower · Z fire"
     },
     {
       "name": "Action Biker",
@@ -80,7 +81,8 @@
       "file": "Asteroids.xex",
       "joystick": "dpad4",
       "category": "shooter",
-      "description": "Atari, 1981"
+      "description": "Atari, 1981",
+      "keys": "←→ rotate · ↑ thrust · Z fire"
     },
     {
       "name": "Basketball",
@@ -93,7 +95,8 @@
       "name": "Battlezone",
       "file": "Battlezone.xex",
       "joystick": "dpad4",
-      "category": "shooter"
+      "category": "shooter",
+      "keys": "Arrows drive · Z fire"
     },
     {
       "name": "Blue Max",
@@ -107,7 +110,8 @@
       "file": "BoulderDash.xex",
       "joystick": "dpad4",
       "description": "First Star Software, 1984",
-      "category": "maze"
+      "category": "maze",
+      "keys": "Arrows dig · Z+arrow grab without moving"
     },
     {
       "name": "Bristles",
@@ -120,7 +124,8 @@
       "name": "Bruce Lee",
       "file": "BruceLee.xex",
       "joystick": "dpad8",
-      "category": "action"
+      "category": "action",
+      "keys": "Arrows move/climb · Z+arrow kick or chop"
     },
     {
       "name": "Centipede",
@@ -164,21 +169,24 @@
       "file": "DigDug.xex",
       "joystick": "dpad4",
       "category": "maze",
-      "description": "Atari, 1983"
+      "description": "Atari, 1983",
+      "keys": "Arrows dig · Z pump"
     },
     {
       "name": "Donkey Kong",
       "file": "DonkeyKong.xex",
       "joystick": "dpad4",
       "description": "",
-      "category": "platformer"
+      "category": "platformer",
+      "keys": "Arrows run/climb · Z jump"
     },
     {
       "name": "Donkey Kong Jr",
       "file": "DonkeyKongJr.xex",
       "joystick": "dpad4",
       "description": "",
-      "category": "platformer"
+      "category": "platformer",
+      "keys": "Arrows run/climb · Z jump"
     },
     {
       "name": "Dropzone",
@@ -204,14 +212,16 @@
       "name": "Frogger",
       "file": "Frogger.xex",
       "joystick": "dpad4",
-      "category": "maze"
+      "category": "maze",
+      "keys": "Arrows hop"
     },
     {
       "name": "Frogger II",
       "file": "FroggerIi.xex",
       "joystick": "dpad4",
       "description": "",
-      "category": "maze"
+      "category": "maze",
+      "keys": "Arrows hop"
     },
     {
       "name": "Galaxian",
@@ -286,7 +296,8 @@
       "name": "Keystone Kapers",
       "file": "KeystoneKapers.xex",
       "joystick": "dpad4",
-      "category": "platformer"
+      "category": "platformer",
+      "keys": "Arrows run · Z jump"
     },
     {
       "name": "Krazy Shootout",
@@ -299,7 +310,8 @@
       "file": "MarioBros.xex",
       "joystick": "dpad4",
       "description": "Nintendo/Atari, 1983",
-      "category": "platformer"
+      "category": "platformer",
+      "keys": "←→ run · Z jump"
     },
     {
       "name": "Megamania",
@@ -311,20 +323,23 @@
       "name": "Montezuma's Revenge",
       "file": "MontezumasRevenge.xex",
       "joystick": "dpad8",
-      "category": "platformer"
+      "category": "platformer",
+      "keys": "Arrows move/climb · Z jump"
     },
     {
       "name": "Moon Patrol",
       "file": "MoonPatrol.xex",
       "joystick": "dpad4",
       "description": "",
-      "category": "shooter"
+      "category": "shooter",
+      "keys": "←→ speed · ↑ jump · Z fire"
     },
     {
       "name": "Mr Do",
       "file": "MrDoCrk.xex",
       "joystick": "dpad4",
-      "category": "maze"
+      "category": "maze",
+      "keys": "Arrows dig · Z throw ball"
     },
     {
       "name": "Mr Robot & His Robot Factory",
@@ -336,7 +351,8 @@
       "name": "Ms Pacman",
       "file": "MsPacman.xex",
       "joystick": "dpad4",
-      "category": "maze"
+      "category": "maze",
+      "keys": "Arrows move"
     },
     {
       "name": "Nadral",
@@ -367,7 +383,8 @@
       "name": "Pengo",
       "file": "Pengo.xex",
       "joystick": "dpad4",
-      "category": "maze"
+      "category": "maze",
+      "keys": "Arrows move · Z push ice"
     },
     {
       "name": "Pharaoh's Curse",
@@ -379,13 +396,15 @@
       "name": "Pitfall",
       "file": "PitfallI.xex",
       "joystick": "dpad8",
-      "category": "platformer"
+      "category": "platformer",
+      "keys": "Arrows run/climb · Z jump"
     },
     {
       "name": "Pitfall II",
       "file": "PitfallIi.xex",
       "joystick": "dpad8",
-      "category": "platformer"
+      "category": "platformer",
+      "keys": "Arrows run/climb · Z jump"
     },
     {
       "name": "Pitstop",
@@ -408,7 +427,8 @@
       "joystick": "analog",
       "description": "",
       "tilt": true,
-      "category": "racing"
+      "category": "racing",
+      "keys": "↑ gas · ←→ steer · Z shift gear"
     },
     {
       "name": "Pong",
@@ -429,6 +449,14 @@
       "joystick": "dpad4",
       "description": "",
       "category": "maze"
+    },
+    {
+      "name": "Return of Heracles",
+      "file": "ReturnOfHeracles.atr",
+      "description": "Quality Software, 1983 · RPG, keyboard",
+      "category": "action",
+      "typing": true,
+      "keys": "Arrows choose · Alt select · ⌨ type"
     },
     {
       "name": "Soccer",
@@ -460,7 +488,8 @@
       "file": "StarRaiders.xex",
       "joystick": "analog",
       "category": "shooter",
-      "description": "Atari, 1980"
+      "description": "Atari, 1980",
+      "keys": "Arrows steer · Z fire · F/A view · G chart · H hyperwarp · 0–9 speed"
     },
     {
       "name": "Super Cobra",
@@ -484,7 +513,8 @@
       "name": "Tapper",
       "file": "Tapper.xex",
       "joystick": "dpad4",
-      "category": "action"
+      "category": "action",
+      "keys": "↑↓ change bar · Z pour"
     },
     {
       "name": "Tempest",
