@@ -1,42 +1,6 @@
 {
   "games": [
     {
-      "name": "Castle Wolfenstein",
-      "file": "CastleWolfenstein.atr",
-      "joystick": "dpad8",
-      "description": "Muse Software, 1981",
-      "category": "action"
-    },
-    {
-      "name": "Joust",
-      "file": "Joust.xex",
-      "joystick": "dpad4",
-      "description": "Atari / Williams, 1983",
-      "category": "action"
-    },
-    {
-      "name": "Spelunker",
-      "file": "Spelunker.xex",
-      "joystick": "dpad4",
-      "description": "Broderbund Software, 1983",
-      "category": "platformer"
-    },
-    {
-      "name": "Warlords",
-      "file": "Warlords.xex",
-      "joystick": "analog",
-      "description": "Atari, 1981",
-      "category": "action"
-    },
-    {
-      "name": "River Raid",
-      "file": "RiverRaid.xex",
-      "joystick": "analog",
-      "description": "Activision, 1983 (title version)",
-      "category": "shooter",
-      "keys": "↑ faster · ↓ slower · Z fire"
-    },
-    {
       "name": "Action Biker",
       "file": "ActionBiker.xex",
       "joystick": "analog",
@@ -117,6 +81,13 @@
       "joystick": "dpad8",
       "category": "action",
       "keys": "Arrows move/climb · Z+arrow kick or chop"
+    },
+    {
+      "name": "Castle Wolfenstein",
+      "file": "CastleWolfenstein.atr",
+      "joystick": "dpad8",
+      "description": "Muse Software, 1981",
+      "category": "action"
     },
     {
       "name": "Centipede",
@@ -270,6 +241,13 @@
       "file": "JetBootJack.xex",
       "joystick": "dpad8",
       "category": "platformer"
+    },
+    {
+      "name": "Joust",
+      "file": "Joust.xex",
+      "joystick": "dpad4",
+      "description": "Atari / Williams, 1983",
+      "category": "action"
     },
     {
       "name": "Jungle Hunt",
@@ -450,6 +428,14 @@
       "keys": "Arrows choose · Alt select · ⌨ type"
     },
     {
+      "name": "River Raid",
+      "file": "RiverRaid.xex",
+      "joystick": "analog",
+      "description": "Activision, 1983 (title version)",
+      "category": "shooter",
+      "keys": "↑ faster · ↓ slower · Z fire"
+    },
+    {
       "name": "Soccer",
       "file": "Soccer.xex",
       "joystick": "analog",
@@ -461,6 +447,13 @@
       "file": "SpaceInvaders.atr",
       "joystick": "dpad4",
       "category": "shooter"
+    },
+    {
+      "name": "Spelunker",
+      "file": "Spelunker.xex",
+      "joystick": "dpad4",
+      "description": "Broderbund Software, 1983",
+      "category": "platformer"
     },
     {
       "name": "Spy Vs Spy 1",
@@ -525,6 +518,13 @@
       "file": "Vanguard.xex",
       "joystick": "analog",
       "category": "shooter"
+    },
+    {
+      "name": "Warlords",
+      "file": "Warlords.xex",
+      "joystick": "analog",
+      "description": "Atari, 1981",
+      "category": "action"
     },
     {
       "name": "Zaxxon",
