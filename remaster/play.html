@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>River Raid</title></head><body><script>
+/* Opens the arcade's own emulator page inside the remaster. It is loaded as it is; two things are added first:
+   relative addresses point back at emu/, and a handle is kept on the emulator's memory so that the 3D page can read the picture. */
+(async()=>{let t;for(let i=0;i<3&&!t;i++)try{const r=await fetch('../emu/index.html');if(r.ok)t=await r.text();}catch{}
+ if(!t){parent.postMessage('emu-failed',location.origin);return;}
+ const hook=()=>{
+  // it pauses itself when it loses focus, and would take the keys: here the page around it has the focus
+  for(const v of['blur','focusout'])for(const o of[window,document])o.addEventListener(v,e=>e.stopImmediatePropagation(),true);HTMLElement.prototype.focus=window.focus=()=>{};
+  for(const k of['instantiate','instantiateStreaming']){const o=WebAssembly[k];WebAssembly[k]=async function(...a){const r=await o.apply(this,a),i=r.instance||r;for(const q in i.exports)if(i.exports[q]instanceof WebAssembly.Memory)window.MEM=i.exports[q];return r;};}
+  addEventListener('load',()=>{const s=document.createElement('style');s.textContent='button,a,[role=dialog],.arcade-fab{opacity:0!important;pointer-events:none!important}';document.head.append(s);
+   const n=setInterval(()=>{for(const b of document.querySelectorAll('button'))if(b.offsetParent&&/got it|הבנתי|^play$/i.test(b.textContent.trim()))b.click();},400);setTimeout(()=>clearInterval(n),40000);});};
+ t=t.replace('<head>','<head><base href="../emu/"><script>('+hook+')()<\/script>');
+ document.open();document.write(t);document.close();})();
+</script></body></html>
