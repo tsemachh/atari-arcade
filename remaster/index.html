@@ -20,7 +20,7 @@ body:not(.on) #hud,body:not(.on) #fuel,body:not(.on) #trig,body:not(.on) #pip:no
 <div id="trig"><button id="autof" aria-pressed="false"></button><button id="fire"></button></div><div id="msg" role="status"></div>
 <div id="menu"><div><h1 id="ttl">River Raid</h1><p id="sub"></p><div class="row" id="lv"></div><button id="go" disabled></button><p id="how" style="margin-top:14px"></p><div class="row" style="margin:0"><button id="tilt" hidden></button><button id="demo"></button><button id="lang"></button></div><small id="cr"></small></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
-<script src="core.js?v=2"></script>
+<script src="core.js?v=5"></script>
 <script type="module">
 import * as THREE from 'three';
 const $=i=>document.getElementById(i),{min,max,abs,sin,cos,PI,random,floor,hypot}=Math,lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>max(a,min(b,v));
@@ -43,7 +43,7 @@ const SIDE=[[0,-1.2],[.5,.35],[1.6,1.1],[4,1.5],[9,2.2],[18,4],[34,8],[70,15],[1
 const ROW=(COL-3)*6,land=(()=>{const g=new THREE.BufferGeometry;for(const k of['position','color','normal'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(N*COL*3),3).setUsage(THREE.DynamicDrawUsage));
  const ix=[],K=SIDE.length;for(let r=0;r<N;r++)for(let c=0;c<COL-1;c++){if(c===K-1||c===K+3)continue;const a=r*COL+c,b=a+1,d=((r+1)%N)*COL+c,e=d+1;ix.push(a,b,d,b,e,d);}g.setIndex(ix);
  const mt=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide}),m=new THREE.Mesh(g,[mt]);m.receiveShadow=true;m.castShadow=true;m.frustumCulled=false;scene.add(m);return g;})();
-const dirty=new Set;let seenTo=null;const allDirty=()=>{seenTo=null;};size.z=allDirty;
+const dirty=new Set;let seenTo=null,belt=true;const allDirty=()=>{seenTo=null;};size.z=allDirty;
 const h1=(a,b)=>{const q=sin(a*127.1+b*311.7)*43758.5453;return q-floor(q);},vn=(x,y)=>{const i=floor(x),j=floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return lerp(lerp(h1(i,j),h1(i+1,j),u),lerp(h1(i,j+1),h1(i+1,j+1),u),v);};
 const C=h=>new THREE.Color(h),cEdge=C('#8a3d1c'),cSand=C('#d99a4a'),cG=[[C('#3f9a34'),C('#2b7a2c')],[C('#8fc03a'),C('#5f9a2e')]],cRoad=C('#4a4a52'),cLine=C('#ffd23c'),cW=C('#ffffff'),tc=new THREE.Color;
 function smooth(w,k){let s=0,n=0;for(let d=-3;d<=3;d++){const q=rows.get(w+d);if(q&&q[k]>=0){const t=4-abs(d);s+=q[k]*t;n+=t;}}return n?s/n:-1;}
@@ -60,8 +60,8 @@ function landNormals(w,lo,hi){const p=land.attributes.position.array,q=land.attr
   let nx=-az*by,ny=az*bx,nz=ax*by-ay*bx;if(ny<0){nx=-nx;ny=-ny;nz=-nz;}const m=1/(hypot(nx,ny,nz)||1);q[i]=nx*m;q[i+1]=ny*m;q[i+2]=nz*m;}}
 function buildLand(){const lo=S-BEHIND,hi=lo+N-1;if(seenTo==null||hi-seenTo>=N||hi<seenTo){for(let w=lo;w<=hi;w++)dirty.add(w);}else for(let w=seenTo+1;w<=hi;w++)dirty.add(w);seenTo=hi;
  const s0=((lo%N)+N)%N;land.clearGroups();land.addGroup(s0*ROW,(N-s0-(s0?0:1))*ROW,0);if(s0>1)land.addGroup(0,(s0-1)*ROW,0);
- if(!dirty.size)return;const todo=[];for(const w of dirty)if(w>=lo&&w<=hi)todo.push(w);dirty.clear();if(!todo.length)return;for(const w of todo)landRow(w);for(const w of todo)landNormals(w,lo,hi);
- for(const k of['position','color','normal']){const t=land.attributes[k];if(todo.length<60)for(const w of todo)t.addUpdateRange((((w%N)+N)%N)*COL*3,COL*3);else t.clearUpdateRanges();t.needsUpdate=true;}}
+ if(!dirty.size)return;const todo=[];for(const w of dirty)if(w>=lo&&w<=hi)todo.push(w);dirty.clear();if(!todo.length)return;if(todo.length>=60)belt=true;for(const w of todo)landRow(w);for(const w of todo)landNormals(w,lo,hi);
+ for(const k of['position','color','normal']){const t=land.attributes[k];if(!belt&&todo.length<60)for(const w of todo)t.addUpdateRange((((w%N)+N)%N)*COL*3,COL*3);else t.clearUpdateRanges();t.needsUpdate=true;}}
 const U={t:{value:0},s:{value:0},f:{value:FOG},p:{value:new THREE.Vector3},k:{value:0},fn:{value:95},ff:{value:128}};
 const water=new THREE.Mesh(new THREE.PlaneGeometry(420,420).rotateX(-PI/2),new THREE.ShaderMaterial({uniforms:U,vertexShader:`varying vec3 P;varying float d;void main(){vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;vec4 v=viewMatrix*w;d=-v.z;gl_Position=projectionMatrix*v;}`,
  fragmentShader:`varying vec3 P;varying float d;uniform float t,k,fn,ff;uniform vec3 f,p;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+1.),q.x),q.y);}
@@ -90,9 +90,9 @@ function boom(x,y,z,k=1){for(let i=0;i<26*k;i++){const b=bits[bi++%bits.length],
 let shake=0,tracks=[];
 /* one model per real thing: a new one is only made where none of its kind stands already */
 function track(type,x,w,q){const[fw,fh]=FULL[type]||(type==='hill'?[30,12]:[40,24]);let b=null,bd=1e9,near=false;
- for(const t of tracks)if(t.type===type){const dx=abs(t.x-x),dw=abs(t.w-w);if(!t.hit&&dx<max(20,fw*.8)&&dw<max(9,fh*.5)&&dx+dw*2<bd){bd=dx+dw*2;b=t;}else if(dx<fw*(type==='jet'?2.2:.8)&&dw<fh*(type==='jet'?1.5:.8))near=true;}
+ for(const t of tracks)if(t.type===type){const dx=abs(t.x-x),dw=abs(t.w-w);if(!t.hit&&dx<(type==='jet'?70:max(20,fw*.8))&&dw<max(9,fh*.5)&&dx+dw*2<bd){bd=dx+dw*2;b=t;}else if(dx<fw*(type==='jet'?2.2:.8)&&dw<fh*(type==='jet'?1.5:.8))near=true;}
  if(!b){if(near)return null;b={type,x,w,vx:0,o:make[type](q),dir:x<W/2?1:-1};b.o.position.set(X(x),0,Z(w));scene.add(b.o);tracks.push(b);}
- const d=x-b.x;if(abs(d)>.4&&type!=='hill'){b.dir=d>0?1:-1;if(abs(d)<8)b.vx=lerp(b.vx,d,.2);}if(type!=='hill')b.x=x;if(type!=='hill'&&type!=='bridge')b.w=w;b.hit=1;b.miss=0;return b;}
+ const d=x-b.x;if(abs(d)>.4&&type!=='hill'){if(type==='jet'||type==='tank')b.dir=d>0?1:-1;if(abs(d)<8)b.vx=lerp(b.vx,d,.2);}if(type!=='hill')b.x=x;if(type!=='hill'&&type!=='bridge')b.w=w;b.hit=1;b.miss=0;return b;}
 const drop=(t,bang)=>{if(bang)boom(t.o.position.x,{heli:4,jet:7,balloon:7}[t.type]||2,Z(t.w),{bridge:2.4,fuel:1.4,balloon:1.2}[t.type]||1);scene.remove(t.o);tracks.splice(tracks.indexOf(t),1);};
 /* ---------- read the original, every frame ---------- */
 const emu=$('emu');emu.src='play.html?v=2&lib=RiverRaid.xex&pal=1&crt=0&experience=convenient&addons=off';
@@ -113,7 +113,7 @@ function read(){const h=mem();if(!h)return;
  for(const q of things(f)){const w=S+H-1-q.y;
   if(q.blast){const[fw,fh]=FULL[q.k],t=tracks.find(t=>t.type===q.k&&!t.hit&&abs(t.x-q.x)<fw&&abs(t.w-w)<fh+4);if(t)drop(t,true);continue;}
   if(q.part){const t=tracks.find(t=>t.type===q.k&&!t.hit&&abs(t.x-q.x)<FULL[q.k][0]&&abs(t.w-w)<FULL[q.k][1]);if(t){t.hit=1;t.miss=0;}continue;}
-  track(q.k,q.x,w,q);}
+  const t=track(q.k,q.x,w,q);if(t&&q.face)t.dir=q.face;}
  for(const o of f.hills)if(o.y0>1)track('hill',(o.x0+o.x1)/2,S+H-1-o.y1,o);
  for(const o of f.tanks)track('tank',(o.x0+o.x1)/2,S+H-1-(o.y0+o.y1)/2,o);
  // the bridge stands while the original paints road colours over the river
@@ -124,7 +124,7 @@ function read(){const h=mem();if(!h)return;
  for(const t of [...tracks]){if(t.hit)continue;t.miss=(t.miss||0)+1;const y=S+H-1-t.w,seen=y>5&&y<H-8;
   if(y>H+45||abs(t.x-W/2)>W/2+30){drop(t);continue;}
   if(t.type==='hill'||!seen)continue;
-  if(t.type==='jet'){t.x+=t.vx;if(t.miss>90)drop(t);continue;}      // jets also cross the land
+  if(t.type==='jet'){t.x+=t.vx;if(t.miss>(abs(t.vx)>.5?25:4))drop(t);continue;}      // jets also cross the land
   if(t.type==='tank'?t.miss>5:t.miss>8)drop(t,t.type!=='balloon');else if(t.type==='bridge'&&t.miss>2)drop(t,true);}
  if(st.had&&!st.plane){st.gone=(st.gone||0)+1;if(st.gone===4)boom(ship.position.x,3,ship.position.z,1.6);}else st.gone=0;if(st.plane)st.had=true;if(st.gone>4)st.had=false;
  if(f.flash&&!st.fl){const y=f.road.findIndex(q=>q),v=y<0?4:y+6;let l=-1,r=-1;for(let k=v;k<v+40&&k<H&&l<0;k++)if(f.L[k]>=0){l=f.L[k];r=f.R[k];}if(l>=0&&!st.boomed)boom(X((l+r)/2),4,Z(S+H-1-v),2.6);st.flash=1;}st.fl=f.flash;
@@ -197,11 +197,11 @@ function tick(dt,T,draw=true){try{read();if(T-(tick.h??-1)>.1||T<tick.h){tick.h=
  fire.forEach((m,i)=>m.scale.set(1,1,-(.7+.4*random())));
  shotM.visible=!!st.shot;if(st.shot)shotM.position.set(X(st.shot.x),3.8,Z(st.shot.w-fw));
  for(const t of tracks){const y={ship:-.5,heli:4+.3*sin(T*2+t.w),fuel:0,bridge:-5.4,tank:1.3,hill:1.4,jet:7,balloon:4+.5*sin(T*1.4+t.w)}[t.type],p=t.o.position;p.set(lerp(p.x,X(t.x),1-Math.exp(-dt*32)),y,Z(t.w));
-  if(t.type==='ship')t.o.rotation.y=t.dir>0?-PI/2:PI/2;if(t.type==='heli'){t.o.rotation.y=lerp(t.o.rotation.y,t.dir>0?PI/2:-PI/2,.12);t.o.blade.rotation.y+=dt*30;}if(t.type==='jet')t.o.rotation.y=t.dir>0?-PI/2:PI/2;if(t.type==='tank')t.o.rotation.y=t.x>W/2?0:PI;}
+  if(t.type==='ship')t.o.rotation.y=t.dir>0?-PI/2:PI/2;if(t.type==='heli'){t.o.rotation.y=lerp(t.o.rotation.y,t.dir>0?PI/2:-PI/2,.12);t.o.blade.rotation.y+=dt*30;}if(t.type==='jet')t.o.rotation.y=t.dir>0?PI/2:-PI/2;if(t.type==='tank')t.o.rotation.y=t.x>W/2?0:PI;}
  for(const b of bits)if(b.visible){b.l-=dt;if(b.l<=0){b.visible=false;continue;}b.v.y-=26*dt;b.position.addScaledVector(b.v,dt);b.rotation.x+=dt*7;b.rotation.y+=dt*5;b.scale.setScalar(b.k*b.l/b.L);}
  const zc=Z(vs+9),wide=cam.aspect>1;cx=lerp(cx,ship.visible?ship.position.x*(wide?.45:.8):0,1-Math.exp(-dt*3));shake*=Math.exp(-dt*5);
  cam.position.set(cx+(random()-.5)*shake*2,wide?56:100,zc+(wide?36:44));look.set(cx,0,zc-(wide?30:38));cam.lookAt(look);cam.updateMatrixWorld();{const d=-look.set(cx,0,Z(vs+H-4)).applyMatrix4(cam.matrixWorldInverse).z;scene.fog.far=d;scene.fog.near=d*.8;}U.fn.value=scene.fog.near;U.ff.value=scene.fog.far;
- water.position.set(0,-.4,zc-50);U.p.value.copy(ship.position);sun.position.set(-38,70,zc-10);sun.target.position.set(0,0,zc-38);if(draw)R.render(scene,cam);}
+ water.position.set(0,-.4,zc-50);U.p.value.copy(ship.position);sun.position.set(-38,70,zc-10);sun.target.position.set(0,0,zc-38);if(draw){R.render(scene,cam);belt=false;}}
 if(location.hash==='#test')shadows(),window.RM={G,tilt,ptr,keys,start,input,pause,over,get top(){return top},tick,read,st,key,get S(){return S},get tracks(){return tracks},setAuto:v=>auto=v,rows:()=>rows};
 else{let n=0,sum=0,hold=0;shadows();requestAnimationFrame(function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000,dt=min(.05,raw);last=t;if(G.paused){R.render(scene,cam);return;}tick(dt,t/1000);
  if(raw<.3&&G.mode==='play'&&!G.busy){sum+=raw;if(++n>=50){if(sum/n>.0185&&Q<QL.length-1&&t>hold){Q++;pref.set('q',Q);shadows();size();hold=t+1500;}n=sum=0;}}});}

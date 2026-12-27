@@ -41,12 +41,13 @@ function frame(h,top,prev,hillsToo=true){
  const{L,R,IL,IR,road}=f,obj=[],hills=[];seen.fill(0);
  // objects: blobs of any other colour between the banks
  for(let y=0;y<H;y++){if(L[y]<0)continue;const o=y*W,e=R[y];for(let x=L[y];x<e;x++){const v=P[o+x];if(CL[v]!==OTHER||seen[o+x])continue;
-  let sp=0,x0=x,x1=x,y0=y,y1=y,n=0;const c={},pl=v===PLANE;STK[sp++]=o+x;seen[o+x]=1;
-  while(sp){const i=STK[--sp],b=i/W|0,a=i-b*W,q=P[i];c[q]=(c[q]||0)+1;n++;if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;
+  let sp=0,x0=x,x1=x,y0=y,y1=y,n=0,sx=0;const c={},pl=v===PLANE;STK[sp++]=o+x;seen[o+x]=1;
+  while(sp){const i=STK[--sp],b=i/W|0,a=i-b*W,q=P[i];c[q]=(c[q]||0)+1;n++;if(!pl&&q!==PLANE)sx+=a;if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;
    for(let Y=b>1?b-2:0;Y<=b+2&&Y<H;Y++){const lo=Math.max(a-3,L[Y]),hi=Math.min(a+3,R[Y]-1);if(L[Y]<0)continue;for(let X=lo;X<=hi;X++){const j=Y*W+X,u=P[j];if(CL[u]===OTHER&&!seen[j]&&(u===PLANE)===pl){seen[j]=1;STK[sp++]=j;}}}}
-  if(n>=3)obj.push({x0,x1:x1+1,y0,y1:y1+1,n,c});}}
+  if(n>=3)obj.push({x0,x1:x1+1,y0,y1:y1+1,n,c,sx});}}
  // hills stand still, so now and then is enough
- if(hillsToo)for(let y=1;y<H-1;y++){if(road[y])continue;const o=y*W;for(let x=0;x<W;x++){if(L[y]>=0&&x>L[y]-14&&x<R[y]+14&&!(IL[y]>=0&&x>IL[y]+14&&x<IR[y]-14))continue;if(CL[P[o+x]]===2||seen[o+x])continue;
+ // (jets fly over the land too, and those are looked for every time)
+ for(let y=1;y<H-1;y++){if(road[y])continue;const o=y*W;for(let x=0;x<W;x++){if(!hillsToo&&P[o+x]!==156)continue;if(L[y]>=0&&x>L[y]-(P[o+x]===156?1:14)&&x<R[y]+(P[o+x]===156?1:14)&&!(IL[y]>=0&&x>IL[y]+14&&x<IR[y]-14))continue;if(CL[P[o+x]]===2||seen[o+x])continue;
   let sp=0,x0=x,x1=x,y0=y,y1=y,n=0;const c={};STK[sp++]=o+x;seen[o+x]=1;
   while(sp&&n<1500){const i=STK[--sp],b=i/W|0,a=i-b*W,u=P[i];c[u]=(c[u]||0)+1;n++;if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;
    for(let k=0;k<6;k++){const X=a+[1,-1,0,0,2,-2][k],Y=b+[0,0,1,-1,0,0][k];if(X<0||X>=W||Y<0||Y>=H||road[Y])continue;const j=Y*W+X;if(!seen[j]&&CL[P[j]]!==2){seen[j]=1;STK[sp++]=j;}}}
@@ -63,15 +64,18 @@ function pilot(f,mem){const pl=f.obj.find(isPlane);if(!pl)return[0,1];const px=(
  let b=px|0;for(let x=0;x<W;x++)if(cost[x]<cost[b]-.5)b=x;const d=b-px;return[(d<-2?1:d>2?2:0)|(mem.up?4:0),1];}
 const FULL={ship:[32,8],heli:[16,10],fuel:[14,24],jet:[16,6],balloon:[16,20]};
 function kindOf(o){const c=o.c,s=(...a)=>a.reduce((t,k)=>t+(c[k]||0),0),n=o.n-(c[PLANE]||0),w=o.x1-o.x0;if(c[6]||c[18]||c[20]||c[28]||w>70||n<3)return null;
- if(s(72,12)>n*.7&&s(72))return'fuel';if(s(156,140,172)>n*.6&&o.y1-o.y0<=9)return'jet';if(s(176,42,128)>n*.7&&s(176,42))return'heli';if(s(50,168,0)>n*.8&&(s(50)||n>7))return'ship';
+ if(s(72,12)>n*.7&&s(72))return'fuel';if(s(156,140,172)>n*.6&&o.y1-o.y0<=9)return'jet';if(s(176,42,128)>n*.7&&s(176,42))return'heli';if(s(50,168,0)>n*.8&&s(50))return'ship';
  if(w<=18&&(s(34)>n*.6||Object.keys(c).length>=5))return'balloon';return null;}
 /* one entry per real thing: joins pieces split by a missile or the plane, cuts two ships that touch, marks explosions (sparse dots) */
 function things(f){const out=[];
- for(const o of f.obj){if(isPlane(o)||isShot(o))continue;const k=kindOf(o);if(!k)continue;const[W0,H0]=FULL[k];
+ for(const o of f.obj){if(isPlane(o)||isShot(o))continue;const k=kindOf(o);if(!k)continue;if(k==='ship'&&(f.road[o.y0]||f.road[o.y1-1]))continue;   // that is the bridge, or the tank on it
+  const[W0,H0]=FULL[k];
   if(o.x1-o.x0>W0*1.35&&o.n>W0*H0*.6){const q={...o,k,n:o.n/2};out.push({...q,x1:o.x0+W0},{...q,x0:o.x1-W0});continue;}
   const m=out.find(q=>q.k===k&&Math.max(q.x1,o.x1)-Math.min(q.x0,o.x0)<=W0+3&&Math.max(q.y1,o.y1)-Math.min(q.y0,o.y0)<=H0+3);
-  if(m){m.x0=Math.min(m.x0,o.x0);m.x1=Math.max(m.x1,o.x1);m.y0=Math.min(m.y0,o.y0);m.y1=Math.max(m.y1,o.y1);m.n+=o.n;}else out.push({...o,k});}
- for(const q of out){const[W0,H0]=FULL[q.k],h=q.y1-q.y0;q.blast=q.n/((q.x1-q.x0)*h)<.42&&h>2;q.x=(q.x0+q.x1)/2;q.y=q.y0<=0&&h<H0?q.y1-H0/2:q.y1>=H&&h<H0?q.y0+H0/2:(q.y0+q.y1)/2;q.part=q.x1-q.x0<W0*.7;}
+  if(m){m.x0=Math.min(m.x0,o.x0);m.x1=Math.max(m.x1,o.x1);m.y0=Math.min(m.y0,o.y0);m.y1=Math.max(m.y1,o.y1);m.n+=o.n;m.one=false;}else out.push({...o,k,one:true});}
+ for(const q of out){const[W0,H0]=FULL[q.k],h=q.y1-q.y0;q.blast=q.n/((q.x1-q.x0)*h)<.42&&h>2;q.x=(q.x0+q.x1)/2;q.y=q.y0<=0&&h<H0?q.y1-H0/2:q.y1>=H&&h<H0?q.y0+H0/2:(q.y0+q.y1)/2;q.part=q.x1-q.x0<W0*.7;
+  // which way it points, from the drawing itself: a helicopter is heavier in front, a ship and a jet behind
+  q.face=0;if(!q.blast&&q.sx&&q.one&&q.x1-q.x0===W0&&h===H0&&q.k!=='fuel'&&q.k!=='balloon'){const m=q.sx/q.n-(q.x0+q.x1-1)/2;if(Math.abs(m)>.15)q.face=Math.sign(m)*(q.k==='heli'?1:-1);}}
  return out;}
 /* the panel under the river: score, best, bridge, fuel, planes left */
 const FONT={'.####.##..####..####..####..##.####.':0,'..##...###....##....##....##..######':1,'.####.##..##...##...##...##...######':2,'######...##...##.....##.##..##.####.':3,'...##...###..####.##.##.######...##.':4,'########....#####.....####..##.####.':5,'.####.##....#####.##..####..##.####.':6,'######....##...##...##...##...##...':7,'.####.##..##.####.##..####..##.####.':8,'.####.##..##.#####....##...##..###..':9};
