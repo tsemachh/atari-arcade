@@ -5,6 +5,9 @@
  if(!t){parent.postMessage('emu-failed',location.origin);return;}
  const hook=()=>{
   // it pauses itself when it loses focus, and would take the keys: here the page around it has the focus
+  // while its own picture is hidden there is nothing to draw: skipping it leaves the phone's graphics chip to the 3D
+  for(const C of[window.WebGL2RenderingContext,window.WebGLRenderingContext])if(C){const q=C.prototype,seen=new Map,get=q.getParameter;q.getParameter=function(k){if(window.HIDE&&seen.has(k))return seen.get(k);const v=get.call(this,k);seen.set(k,v);return v;};
+   for(const n of['drawArrays','drawElements','texSubImage2D','clear','drawArraysInstanced','generateMipmap'])if(q[n]){const o=q[n];q[n]=function(...a){if(!window.HIDE)return o.apply(this,a);};}}
   for(const v of['blur','focusout'])for(const o of[window,document])o.addEventListener(v,e=>e.stopImmediatePropagation(),true);HTMLElement.prototype.focus=window.focus=()=>{};
   for(const k of['instantiate','instantiateStreaming']){const o=WebAssembly[k];WebAssembly[k]=async function(...a){const r=await o.apply(this,a),i=r.instance||r;for(const q in i.exports)if(i.exports[q]instanceof WebAssembly.Memory)window.MEM=i.exports[q];return r;};}
   addEventListener('load',()=>{const s=document.createElement('style');s.textContent='button,a,[role=dialog],.arcade-fab{opacity:0!important;pointer-events:none!important}';document.head.append(s);
