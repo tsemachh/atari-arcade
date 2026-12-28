@@ -21,23 +21,28 @@ const live={list:[],scan:-1e9,still:0,
   live.fresh=!!best&&(best.at===now||best.t!==live.last);live.last=best?.t;return best?best.t:-1;}};
 /* reads one picture. Runs 50 times a second next to the emulator, so it only looks again at what can have changed */
 const P=new Uint8Array(W*H),CL=new Uint8Array(256),seen=new Uint8Array(W*H),STK=new Int32Array(W*H),OTHER=3;   // CL: 0 river, 1 bank, 2 land, 3 anything else
-function scanRow(f,y){let o=y*W,s=-1,l=-1,r=-1,pe=-1,gapw=0,il=-1,ir=-1,riv=0;
+/* Wide water between banks is the river. Thin water may be a narrow channel, or the blue on a mountain: it only counts
+   where it continues the river of a neighbouring row (hint row j of g), and not on the island there. */
+function scanRow(f,y,g=null,j=0){let o=y*W,s=-1,l=-1,r=-1,pe=-1,gapw=0,il=-1,ir=-1,riv=0;const hl=g?g.L[j]:-1,hr=g?g.R[j]:-1,hi=g?g.IL[j]:-1,hj=g?g.IR[j]:-1;
  for(let x=0;x<=W;x++){const k=x<W?CL[P[o+x]]:2;if(k===0||k===3){if(s<0){s=x;riv=0;}if(k===0)riv++;}
-  else if(s>=0){if(x-s>=22&&riv>=12&&(s>0&&CL[P[o+s-1]]===1||k===1)){if(l<0)l=s;else if(s-pe>gapw){gapw=s-pe;il=pe;ir=s;}r=pe=x;}s=-1;}}
+  else if(s>=0){const w=x-s,ed=s>0&&CL[P[o+s-1]]===1;if(w>=22&&riv>=12&&(ed||k===1)||hl>=0&&w>=6&&riv>=4&&ed&&k===1&&s<hr+2&&x>hl-2&&!(hi>=0&&s>=hi&&x<=hj)){if(l<0)l=s;else if(s-pe>gapw){gapw=s-pe;il=pe;ir=s;}r=pe=x;}s=-1;}}
  f.L[y]=l;f.R[y]=r;f.IL[y]=il;f.IR[y]=ir;let gr=0,t=0;for(let x=0;x<40;x++){const v=P[o+x];if(v>0&&v<30&&v!==16)gr++;}f.road[y]=gr>30?1:0;for(let x=0;x<W;x+=7)if(P[o+x]===LAND2)t++;f.tone[y]=t>3?1:0;}
 const fresh=()=>({L:new Int16Array(H),R:new Int16Array(H),IL:new Int16Array(H),IR:new Int16Array(H),road:new Uint8Array(H),tone:new Uint8Array(H),n:0});
 let FA=fresh(),FB=fresh();const probe=fresh(),PY=[];for(let y=13;y<H;y+=6)PY.push(y);
+function scanAll(f){let any=false;for(let y=0;y<H;y++){scanRow(f,y);if(f.L[y]>=0)any=true;}
+ if(!any){for(let y=H-1;y>100&&!any;y--)for(let x=0;x<W;x++)if(P[y*W+x]===PLANE){const g={L:[x-2],R:[x+8],IL:[-1],IR:[-1]};scanRow(f,y,g,0);any=f.L[y]>=0;break;}}
+ for(let y=H-2;y>=0;y--)if(f.L[y]<0&&f.L[y+1]>=0)scanRow(f,y,f,y+1);for(let y=1;y<H;y++)if(f.L[y]<0&&f.L[y-1]>=0)scanRow(f,y,f,y-1);}
 function frame(h,top,prev,hillsToo=true){
  for(let y=0;y<H;y++)P.set(h.subarray(top+y*PITCH,top+y*PITCH+W),y*W);
  // the river flashes in other colours when a bridge blows up: take whichever colour fills the water
  {const n=new Uint16Array(256);for(let y=8;y<H;y+=6)for(let x=0;x<W;x+=4)n[P[y*W+x]]++;let b=BLUE;for(let v=33;v<256;v++)if(!isLand(v)&&n[v]>n[b])b=v;const r=n[b]>120?b:BLUE;if(r!==RIVER||!CL[1]){RIVER=r;CL.fill(OTHER);CL[RIVER]=0;CL[BANK]=1;CL[LAND]=CL[LAND2]=2;}}
  const f=FA===prev?FB:FA;f.shift=-1;f.n=(prev?.n||0)+1;
  // how far did it scroll? a few rows are enough to tell; the others are the old ones, moved
- if(prev){let best=1e9,s=0,lost=0;for(const y of PY){scanRow(probe,y);if((probe.L[y]<0)!==(prev.L[y]<0))lost++;}
+ if(prev){let best=1e9,s=0,lost=0;for(const y of PY){scanRow(probe,y,prev,y);if((probe.L[y]<0)!==(prev.L[y]<0))lost++;}
   for(let k=0;k<=12;k++){let e=0,n=0;for(const y of PY){const a=prev.L[y-k],b=probe.L[y],c=prev.R[y-k],d=probe.R[y];if(a<0||b<0)continue;e+=Math.min(12,Math.abs(a-b))+Math.min(12,Math.abs(c-d));n++;}e/=Math.max(1,n);if(n>3&&e<best-.02){best=e;s=k;}}
-  if(best<=5){f.shift=s;if(lost<4&&f.n%25){for(const k of['L','R','IL','IR','road','tone'])f[k].set(prev[k].subarray(0,H-s),s);for(let y=0;y<H;y++)if(y<s+2||f.L[y]<0||f.road[y])scanRow(f,y);}else for(let y=0;y<H;y++)scanRow(f,y);}
-  else for(let y=0;y<H;y++)scanRow(f,y);
- }else for(let y=0;y<H;y++)scanRow(f,y);
+  if(best<=5){f.shift=s;if(lost<4&&f.n%25){for(const k of['L','R','IL','IR','road','tone'])f[k].set(prev[k].subarray(0,H-s),s);for(let y=H-1;y>=0;y--)if(y<s+2||f.L[y]<0||f.road[y])scanRow(f,y,y<H-1?f:null,y+1);}else scanAll(f);}
+  else scanAll(f);
+ }else scanAll(f);
  const{L,R,IL,IR,road}=f,obj=[],hills=[];seen.fill(0);
  // objects: blobs of any other colour between the banks
  for(let y=0;y<H;y++){if(L[y]<0)continue;const o=y*W,e=R[y];for(let x=L[y];x<e;x++){const v=P[o+x];if(CL[v]!==OTHER||seen[o+x])continue;
