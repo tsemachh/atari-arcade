@@ -57,11 +57,11 @@ function frame(h,top,prev,hillsToo=true){
   while(sp&&n<1500){const i=STK[--sp],b=i/W|0,a=i-b*W,u=P[i];c[u]=(c[u]||0)+1;n++;if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;
    for(let k=0;k<6;k++){const X=a+[1,-1,0,0,2,-2][k],Y=b+[0,0,1,-1,0,0][k];if(X<0||X>=W||Y<0||Y>=H||road[Y])continue;const j=Y*W+X;if(!seen[j]&&CL[P[j]]!==2){seen[j]=1;STK[sp++]=j;}}}
   if((c[156]||0)>8){obj.push({x0,x1:x1+1,y0,y1:y1+1,n,c});continue;}
-  if(n>40&&x1-x0<110&&y1<H-2)hills.push({x0,x1,y0,y1});}}
+  if(n>40&&x1-x0<110&&y1<H-2)hills.push({x0,x1,y0,y1,c});}}
  // tanks: black on the road
  const tanks=[];for(let y=0;y<H;y++)if(road[y]){let a=-1,b=-1,n=0;for(let x=0;x<W;x++)if(P[y*W+x]===0&&!(x>=L[y]&&x<R[y]&&L[y]>=0)){n++;if(a<0)a=x;b=x;}if(n>5&&b-a<40){const q=tanks[tanks.length-1];if(q&&y-q.y1<4){q.y1=y;q.x0=Math.min(q.x0,a);q.x1=Math.max(q.x1,b);}else tanks.push({x0:a,x1:b,y0:y,y1:y});}}
  f.flash=RIVER!==BLUE;f.obj=obj;f.hills=hills;f.tanks=tanks.filter(q=>q.y1-q.y0>3);f.hillsToo=hillsToo;return f;}
-const isPlane=o=>o.c[PLANE]>o.n*.8&&o.x1-o.x0>8&&o.y0>130,isShot=o=>o.c[PLANE]>o.n*.8&&o.x1-o.x0<=4;
+const isPlane=o=>o.c[PLANE]>o.n*.8&&o.n>42&&o.x1-o.x0>8&&o.y0>130,isShot=o=>o.c[PLANE]>o.n*.8&&o.x1-o.x0<=4;
 /* a simple pilot, for testing: aims for clear water ahead and fires at what is in line */
 function pilot(f,mem){const pl=f.obj.find(isPlane);if(!pl)return[0,1];const px=(pl.x0+pl.x1)/2,cost=new Float32Array(W);
  for(let x=0;x<W;x++){let c=Math.abs(x-px)*.02;for(let y=pl.y1-1;y>pl.y0-75&&y>=0;y--){const k=1+(75-(pl.y0-y))/20;if(f.L[y]>=0&&(x<f.L[y]+12||x>f.R[y]-12))c+=k*2;if(f.IL[y]>=0&&x>f.IL[y]-12&&x<f.IR[y]+12)c+=k*2;}
@@ -82,10 +82,41 @@ function things(f){const out=[];
   // which way it points, from the drawing itself: a helicopter is heavier in front, a ship and a jet behind
   q.face=0;if(!q.blast&&q.sx&&q.one&&q.x1-q.x0===W0&&h===H0&&q.k!=='fuel'&&q.k!=='balloon'){const m=q.sx/q.n-(q.x0+q.x1-1)/2;if(Math.abs(m)>.15)q.face=Math.sign(m)*(q.k==='heli'?1:-1);}}
  return out;}
+
+/* The game's own notes. The Atari's 64K sits somewhere in the emulator's memory; where is found once, by looking for the
+   game's code at its own addresses. Then: $57 plane, $501 ten objects from the top down, $50C what they were before they
+   blew up, $517 where they are, $09 which of the eight games is chosen, $6A planes left, $75 zero on the title screen. Only right for this version of the game, so it is checked against the picture all the time. */
+const ram={base:-1,on:false,want:true,seg:null,at:-1e9,ok:0,bad:0,plane:-1,t:new Uint8Array(10),o:new Uint8Array(10),x:new Uint8Array(10),nx:null,tank:null,shell:null,bolt:null,
+ K:{7:['jet',-80],8:['heli',-80],9:['heli',-80],10:['heli',-80],11:['heli',-80],12:['balloon',-80],13:['ship',-72],15:['fuel',-81]},
+ load(d){let i=0,b=null;while(i+4<=d.length){if(d[i]===255&&d[i+1]===255){i+=2;continue;}const s=d[i]|d[i+1]<<8,e=d[i+2]|d[i+3]<<8;if(e<s)break;if(!b||e-s>b.b.length)b={s,b:d.subarray(i+4,i+5+e-s)};i+=5+e-s;}ram.seg=b;},
+ /* parts of the game's code that stay where they were loaded; the file itself is in memory too, and there everything matches */
+ is(h,b){const g=ram.seg;if(b<0||b+65536>h.length)return false;let n=0,m=0,o=0,t=0;for(let q=12288;q<20480;q+=512){n++;let k=0;while(k<24&&h[b+g.s+q+k]===g.b[q+k])k++;if(k===24)m++;}for(let q=1024;q<11000;q+=97){t++;if(h[b+g.s+q]===g.b[q])o++;}return m>n*.8&&o<t*.9;},
+ /* a slice of the memory at a time, so that the page never stops for it; the place it was in last time comes first */
+ find(h){const g=ram.seg;if(ram.hint===undefined){let v=0;try{v=+localStorage.getItem('rrr-base')||0;}catch{}ram.hint=0;for(const b of[v,19704608])if(ram.is(h,b))return b;ram.from=0;}
+  const Q=[12800,16384,20224][(ram.pass|0)%3],w=g.b.subarray(Q,Q+24),end=Math.min(h.length,ram.from+3e6),s=h.subarray(ram.from,Math.min(h.length,end+24));let i=-1;
+  while((i=s.indexOf(w[0],i+1))>=0){let k=1;while(k<24&&s[i+k]===w[k])k++;if(k===24){const b=ram.from+i-Q-g.s;if(ram.is(h,b)){try{localStorage.setItem('rrr-base',b);}catch{}return b;}}}
+  ram.from=end;if(end>=h.length){ram.from=0;ram.pass=(ram.pass|0)+1;}return-1;},
+ peek(h,a){return ram.base<0?-1:h[ram.base+a];},
+ /* call once for every new picture. The picture is one step older than the memory, so what was read last time belongs to it */
+ step(h,f,now){if(!ram.seg)return ram.on=false;if(ram.base<0){ram.base=ram.find(h);ram.nx=null;if(ram.base<0)return false;}
+  const B=ram.base,n=ram.nx;if(n){ram.plane=2*n[0]-79;ram.t.set(n.subarray(1,11));ram.o.set(n.subarray(11,21));ram.x.set(n.subarray(21,31));
+   // the tank (on the bank or the bridge), its shell (flying, then bursting) and the helicopter's shot are kept apart from the ten
+   const on=y=>y>-6&&y<H+6;ram.tank=n[33]&&n[31]>=4&&on(n[32]-22)?{x:2*n[34]-80.5,y:n[32]-22}:null;
+   ram.shell=n[35]>0&&n[35]<6&&on(n[37]-18.5)?{x:2*n[36]-80.5,y:n[37]-18.5,burst:n[35]>1}:null;ram.bolt=n[38]&&on(n[39]-28)?{x:2*n[38]-84.5,y:n[39]-28}:null;}
+  const m=ram.nx=new Uint8Array(40);[0x38,0x3A,0x3E,0x39,0x3B,0x3C,0x40,0xC1,0xC2].forEach((a,i)=>m[31+i]=h[B+a]);m[0]=h[B+0x57];m.set(h.subarray(B+0x501,B+0x50B),1);m.set(h.subarray(B+0x50C,B+0x516),11);m.set(h.subarray(B+0x517,B+0x521),21);if(!n)return false;
+  const p=f.obj.find(isPlane);if(p){const d=Math.abs((p.x0+p.x1)/2-ram.plane);if(d<=5){ram.ok++;ram.bad=0;}else if(++ram.bad>25){ram.ok=ram.bad=0;if(!ram.is(h,ram.base)){ram.base=-1;ram.hint=undefined;}return ram.on=false;}}
+  return ram.on=ram.want&&ram.ok>10&&ram.bad<5;},
+ /* the slot that holds this thing: {live, x} or null. Lower slots first: a new one at the top starts as a copy of its neighbour */
+ slot(k,x,tol,only){let b=null;for(let j=9;j>=0;j--){const v=ram.t[j],c=ram.K[v]||((v===0||v>1&&v<7)&&ram.K[ram.o[j]]);if(!c||c[0]!==k||only!==undefined&&only!==!!ram.K[v])continue;const X=2*ram.x[j]+c[1],d=Math.abs(X-x);if(d<=tol&&(!b||d<b.d-3))b={j,live:!!ram.K[v],x:X,d};}return b;},
+ /* puts the picture's things right */
+ fix(list){const used=new Map,out=[];for(const q of list){const[W0,H0]=FULL[q.k],tol=q.part||q.blast?W0:8,s=ram.slot(q.k,q.x,tol,!q.blast)||ram.slot(q.k,q.x,tol);   // two of a kind can stand in one column: the one that agrees with the picture comes first
+  if(!s){out.push(q);continue;}
+   const u=used.get(s.j);if(u&&Math.abs(u.y-q.y)<H0*1.5)continue;used.set(s.j,q);
+   if(s.live){q.blast=false;q.part=false;q.x=s.x;if(q.k==='heli')q.gun=ram.t[s.j]>9;}else q.blast=true;out.push(q);}return out;}};
 /* the panel under the river: score, best, bridge, fuel, planes left */
 const FONT={'.####.##..####..####..####..##.####.':0,'..##...###....##....##....##..######':1,'.####.##..##...##...##...##...######':2,'######...##...##.....##.##..##.####.':3,'...##...###..####.##.##.######...##.':4,'########....#####.....####..##.####.':5,'.####.##....#####.##..####..##.####.':6,'######....##...##...##...##...##...':7,'.####.##..##.####.##..####..##.####.':8,'.####.##..##.#####....##...##..###..':9};
 FONT['######....##...##...##...##...##...'.padEnd(36,'.')]=7;FONT['######....##...##...##...##....##...']=7;
 function digits(h,top,row,x0,x1,col){let v=0,any=false;for(let x=x0;x+12<=x1;x+=16){let k='';for(let y=0;y<6;y++)for(let i=0;i<6;i++)k+=h[top+(row+y)*PITCH+x+i*2]===col?'#':'.';if(k in FONT){v=v*10+FONT[k];any=true;}}return any?v:-1;}
 function panel(h,top){const g=(x,y)=>h[top+y*PITCH+x];if(g(3,163)!==6)return null;let fx=-1;for(let x=92;x<168&&fx<0;x+=2)if(g(x,187)===PLANE&&g(x,189)===PLANE)fx=x;let n=0;for(let x=170,on=0;x<290;x+=2){const p=g(x,188)===PLANE;if(p&&!on)n++;on=p;}
  return{score:digits(h,top,167,58,152,PLANE),best:digits(h,top,167,202,312,0),bridge:digits(h,top,179,266,312,PLANE),fuel:fx<0?-1:Math.max(0,Math.min(1,(fx-98)/(158-98))),lives:n};}
-if(typeof module!=='undefined')module.exports={things,panel,locate,frame,pilot,isPlane,isShot};
+if(typeof module!=='undefined')module.exports={ram,things,panel,locate,frame,pilot,isPlane,isShot};
