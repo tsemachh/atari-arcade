@@ -54,8 +54,11 @@ function landRow(w){const PA=land.attributes.position.array,Q=land.attributes.co
   for(let s=0;s<2;s++)for(let k=0;k<K;k++){const[d,y0]=SIDE[k],x=s?X(rr)+d:X(l)-d,n=k>1?vn(x*.11,w*.055):0,y=road?(k?1.3:y0):k<2?y0:y0*(.35+1.1*n);
    if(road&&k){let u=0,v=0;while(u<24&&rows.get(w+u+1)?.road)u++;while(v<24&&rows.get(w-v-1)?.road)v++;tc.copy(abs(u-v)<2?cRoadL:cRoad);}else if(k<2)tc.copy(cEdge);else if(k===2)tc.lerpColors(cSand,cG[tone][0],.45);else tc.lerpColors(cG[tone][0],cG[tone][1],clamp(vn(x*.4,w*.2)*1.3-.1,0,1));put(s?K+4+k:K-1-k,x,y,tc);}
   // island, if the river forks here
-  let a=smooth(w,'a'),b=smooth(w,'b');const has=q&&q.a>=0&&a>=0&&b-a>3;if(!has){a=b=(l+rr)/2;}
-  const ia=X(a),ib=X(b),mw=(ib-ia)/2;put(K,ia,has?-1.2:-6,cEdge);put(K+1,lerp(ia,ib,.22),has?1.2:-6,tc.copy(cG[tone][0]));put(K+2,lerp(ia,ib,.78),has?1.2+min(2,mw*.15)*vn(w*.07,3):-6,tc.copy(cG[tone][1]));put(K+3,ib,has?-1.2:-6,cEdge);}
+  const isl=v=>{const u=rows.get(v);if(!u||!(u.a>=0))return null;const a=smooth(v,'a'),b=smooth(v,'b');return a>=0&&b-a>3?[a,b]:null;},own=isl(w);let[a,b]=own||[(l+rr)/2,(l+rr)/2];const has=!!own;
+  // just past its end it slopes down into the water: its last row again, narrower and lower
+  let end=0;if(!has)for(let d=1;d<=3&&!end;d++)for(const v of[w+d,w-d]){const e=isl(v);if(e){const m=(e[0]+e[1])/2,k=1-.16*d;a=m+(e[0]-m)*k;b=m+(e[1]-m)*k;end=d;break;}}
+  const ia=X(a),ib=X(b),mw=(ib-ia)/2;if(end){const y=[.7,-.3,-1.3][end-1];put(K,ia,-1.2,cEdge);put(K+1,lerp(ia,ib,.22),y,tc.lerpColors(cG[tone][0],cEdge,end/2.4));put(K+2,lerp(ia,ib,.78),y,tc.lerpColors(cG[tone][1],cEdge,end/2.4));put(K+3,ib,-1.2,cEdge);return;}
+  put(K,ia,has?-1.2:-6,cEdge);put(K+1,lerp(ia,ib,.22),has?1.2:-6,tc.copy(cG[tone][0]));put(K+2,lerp(ia,ib,.78),has?1.2+min(2,mw*.15)*vn(w*.07,3):-6,tc.copy(cG[tone][1]));put(K+3,ib,has?-1.2:-6,cEdge);}
 function landNormals(w,lo,hi){const p=land.attributes.position.array,q=land.attributes.normal.array,K=SIDE.length,s=v=>(((v%N)+N)%N)*COL,r=s(w),u=s(min(hi,w+1)),d=s(max(lo,w-1));
  for(let c=0;c<COL;c++){const c0=c===K||c===K+4||c===0?c:c-1,c1=c===K-1||c===K+3||c===COL-1?c:c+1,i=(r+c)*3,a=(u+c)*3,b=(d+c)*3,e=(r+c1)*3,f=(r+c0)*3,ax=p[a]-p[b],ay=p[a+1]-p[b+1],az=p[a+2]-p[b+2],bx=p[e]-p[f],by=p[e+1]-p[f+1];
   let nx=-az*by,ny=az*bx,nz=ax*by-ay*bx;if(ny<0){nx=-nx;ny=-ny;nz=-nz;}const m=1/(hypot(nx,ny,nz)||1);q[i]=nx*m;q[i+1]=ny*m;q[i+2]=nz*m;}}
@@ -167,7 +170,7 @@ function read(){const h=mem();if(!h)return;
  let s=0;if(prev){if(f.shift<0){reset();}else s=f.shift;}
  S+=s;prev=f;G.seen=true;
  for(let y=0;y<H;y++){if(f.L[y]<0&&!f.road[y])continue;const w=S+H-1-y,old=rows.get(w);if(old&&y>14&&!f.road[y])continue;const l=f.L[y]>=0?f.L[y]:old?.l??-1,r=f.R[y]>=0?f.R[y]:old?.r??-1,a=f.IL[y],b=f.IR[y],t=f.tone[y],road=f.road[y];
-  if(old&&old.l===l&&old.r===r&&old.a===a&&old.b===b&&old.t===t&&old.road===road)continue;rows.set(w,{l,r,a,b,t,road});for(let v=w-4;v<=w+4;v++)dirty.add(v);}
+  if(old&&old.l===l&&old.r===r&&old.a===a&&old.b===b&&old.t===t&&old.road===road)continue;rows.set(w,{l,r,a,b,t,road});for(let v=w-6;v<=w+6;v++)dirty.add(v);}
  if(read.k%30===0)for(const w of rows.keys())if(w<S-BEHIND-4)rows.delete(w);
  for(const t of tracks)t.hit=0;st.plane=st.shot=null;
  for(const o of f.obj){const x=(o.x0+o.x1)/2,w=S+H-1-(o.y0+o.y1)/2;if(isPlane(o))st.plane={x:ram.on?ram.plane:x,w};else if(isShot(o))st.shot={x,w};}
